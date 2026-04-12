@@ -43,11 +43,13 @@ export const executeJob = async (
 
   const prompt = handler.buildPrompt(context);
   const cwd = repos[0]?.path;
-  const maxBudgetUsd = jobType === 'decompose' ? 0.5 : undefined;
+  const maxBudgetUsd = jobType === 'decompose' ? 1.5 : undefined;
+  const disallowedTools = jobType === 'decompose' ? ['Agent'] : undefined;
   const job = await runClaude({
     prompt,
     cwd,
     maxBudgetUsd,
+    disallowedTools,
     questId: quest.id,
   });
 
