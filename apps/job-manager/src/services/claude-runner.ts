@@ -42,6 +42,7 @@ type RunClaudeOptions = {
   repoPath?: string;
   cwd?: string;
   maxBudgetUsd?: number;
+  disallowedTools?: string[];
   questId?: number;
 };
 
@@ -276,6 +277,7 @@ const startJob = async (job: JobResponse): Promise<void> => {
 
   const opts = jobOptionsMap.get(id);
   const maxBudgetUsd = opts?.maxBudgetUsd;
+  const disallowedTools = opts?.disallowedTools ?? [];
 
   // MCP 設定ファイルの生成（questId がある場合）
   let mcpConfigPath: string | undefined;
@@ -311,6 +313,9 @@ const startJob = async (job: JobResponse): Promise<void> => {
       '--verbose',
       '--include-partial-messages',
       ...(maxBudgetUsd ? ['--max-budget-usd', String(maxBudgetUsd)] : []),
+      ...(disallowedTools.length > 0
+        ? ['--disallowed-tools', ...disallowedTools]
+        : []),
       ...(mcpConfigPath
         ? ['--mcp-config', mcpConfigPath, '--dangerously-skip-permissions']
         : []),
