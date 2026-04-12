@@ -156,7 +156,10 @@ const EditableHeader = ({
         &larr; 課題一覧
       </Link>
       <div className="flex items-center justify-between">
-        <h2 className="text-base font-semibold text-zinc-950">{quest.title}</h2>
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-zinc-400 font-mono">#{quest.id}</span>
+          <h2 className="text-base font-semibold text-zinc-950">{quest.title}</h2>
+        </div>
         <button
           className="text-zinc-400 hover:text-zinc-600"
           onClick={handleEdit}
