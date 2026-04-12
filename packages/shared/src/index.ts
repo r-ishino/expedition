@@ -192,11 +192,11 @@ export type Waypoint = {
   id: number;
   questId: number;
   title: string;
-  description: string | null;
+  summary: string | null;
   status: WaypointStatus;
   challengeId: number | null;
-  estimate: string | null;
-  uncertainty: string | null;
+  detail: string | null;
+  prompt: string | null;
   sortOrder: number;
   categories: string[];
   dependencies: WaypointDependency[];

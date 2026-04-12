@@ -15,8 +15,7 @@ const buildWaypointsSection = (waypoints: Waypoint[]): string => {
   const items = waypoints
     .map((w, i) => {
       const parts = [`${i + 1}. ${w.title}`];
-      if (w.description) parts.push(`   説明: ${w.description}`);
-      if (w.estimate) parts.push(`   見積もり: ${w.estimate}`);
+      if (w.summary) parts.push(`   概要: ${w.summary}`);
       if (w.categories.length > 0)
         parts.push(`   カテゴリ: ${w.categories.join(', ')}`);
       parts.push(`   ステータス: ${w.status}`);
@@ -49,8 +48,8 @@ const buildPrompt = (context: JobContext): string => {
 Waypointを変更する必要がある場合は、以下のMCPツールを使って直接変更してください。テキストで提案するだけでなく、実際にツールを呼び出してください。
 
 - list_waypoints: 現在のWaypoint一覧を取得
-- create_waypoint: 新しいWaypointを作成（title, description?, estimate?, uncertainty?, categories?）
-- update_waypoint: Waypointを更新（waypointId, title?, description?, status?, estimate?, uncertainty?, sortOrder?, categories?）
+- create_waypoint: 新しいWaypointを作成（title, summary?, detail?, prompt?, categories?）
+- update_waypoint: Waypointを更新（waypointId, title?, summary?, status?, detail?, prompt?, sortOrder?, categories?）
 - delete_waypoint: Waypointを削除（waypointId）`
       : '';
 

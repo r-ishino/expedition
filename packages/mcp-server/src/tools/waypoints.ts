@@ -6,18 +6,18 @@ import { buildUrl, fetchJson } from '../api-client';
 
 type CreateInput = {
   title: string;
-  description?: string;
-  estimate?: string;
-  uncertainty?: string;
+  summary?: string;
+  detail?: string;
+  prompt?: string;
   categories?: string[];
 };
 
 type UpdateInput = {
   title?: string;
-  description?: string;
+  summary?: string;
   status?: string;
-  estimate?: string | null;
-  uncertainty?: string | null;
+  detail?: string | null;
+  prompt?: string | null;
   sortOrder?: number;
   categories?: string[];
 };
@@ -68,12 +68,15 @@ export const registerWaypointTools = (server: McpServer): void => {
       description: 'Create a new waypoint for the current quest',
       inputSchema: {
         title: z.string().describe('Waypoint title'),
-        description: z.string().optional().describe('Detailed description'),
-        estimate: z
+        summary: z.string().optional().describe('Summary of changes (no code)'),
+        detail: z
           .string()
           .optional()
-          .describe('Estimated change size (e.g. "~50 lines")'),
-        uncertainty: z.string().optional().describe('Uncertainties or risks'),
+          .describe('Detailed changes including code snippets'),
+        prompt: z
+          .string()
+          .optional()
+          .describe('Prompt for implementing this waypoint'),
         categories: z
           .array(z.string())
           .optional()
@@ -97,17 +100,13 @@ export const registerWaypointTools = (server: McpServer): void => {
       inputSchema: {
         waypointId: z.number().describe('ID of the waypoint'),
         title: z.string().optional().describe('New title'),
-        description: z.string().optional().describe('New description'),
+        summary: z.string().optional().describe('New summary'),
         status: z
           .enum(['pending', 'approved', 'reviewing'])
           .optional()
           .describe('New status'),
-        estimate: z.string().nullable().optional().describe('New estimate'),
-        uncertainty: z
-          .string()
-          .nullable()
-          .optional()
-          .describe('New uncertainty'),
+        detail: z.string().nullable().optional().describe('New detail'),
+        prompt: z.string().nullable().optional().describe('New prompt'),
         sortOrder: z.number().optional().describe('New sort order'),
         categories: z.array(z.string()).optional().describe('New categories'),
       },

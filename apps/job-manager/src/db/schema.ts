@@ -80,16 +80,16 @@ export const waypoints = mysqlTable('waypoints', {
     .notNull()
     .references(() => quests.id),
   title: varchar('title', { length: 255 }).notNull(),
-  description: text('description'),
+  summary: text('summary'),
   status: varchar('status', { length: 20 }).notNull(),
   challengeId: bigint('challenge_id', {
     mode: 'number',
     unsigned: true,
   }).references((): AnyMySqlColumn => challenges.id),
-  // 見積もり（例: '~50行'）
-  estimate: varchar('estimate', { length: 50 }),
-  // 不確定要素の説明
-  uncertainty: text('uncertainty'),
+  // 修正内容詳細（コードを含む作業イメージ）
+  detail: text('detail'),
+  // 実装指示用プロンプト案
+  prompt: text('prompt'),
   // 表示順（0始まり）
   sortOrder: int('sort_order').notNull().default(0),
   createdAt: timestamp('created_at').notNull().defaultNow(),

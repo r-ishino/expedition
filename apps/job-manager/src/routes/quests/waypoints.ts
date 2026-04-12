@@ -32,9 +32,9 @@ app.post('/:questId/waypoints', async (c) => {
 
   const body = await c.req.json<{
     title: string;
-    description?: string;
-    estimate?: string;
-    uncertainty?: string;
+    summary?: string;
+    detail?: string;
+    prompt?: string;
     categories?: string[];
   }>();
 
@@ -52,10 +52,10 @@ app.put('/:questId/waypoints/:waypointId', async (c) => {
   const waypointId = Number(c.req.param('waypointId'));
   const body = await c.req.json<{
     title?: string;
-    description?: string;
+    summary?: string;
     status?: 'pending' | 'approved' | 'reviewing';
-    estimate?: string | null;
-    uncertainty?: string | null;
+    detail?: string | null;
+    prompt?: string | null;
     sortOrder?: number;
     categories?: string[];
   }>();

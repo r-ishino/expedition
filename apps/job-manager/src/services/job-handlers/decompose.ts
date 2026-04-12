@@ -50,9 +50,9 @@ ${context.instruction ? `\n## 追加指示\n${context.instruction}` : ''}
 [
   {
     "title": "サブタスクのタイトル",
-    "description": "サブタスクの詳細な説明${hasRepos ? '（変更対象のファイルパスを含めてください）' : ''}",
-    "estimate": "変更規模の見積もり（例: '~50行'）",
-    "uncertainty": "不確定要素があれば記述（なければ省略）",
+    "summary": "修正内容の概要（コードは含めず、何をしようとするかのみ）",
+    "detail": "修正内容の詳細（主たる変更コードを含め、どのような作業イメージになるか）${hasRepos ? '（変更対象のファイルパスを含めてください）' : ''}",
+    "prompt": "このサブタスクを実装指示するためのプロンプト案",
     "categories": ["変更対象の分類（例: 'schema', 'backend', 'frontend'）"],
     "dependencyToNext": {
       "type": "deployment",
@@ -62,8 +62,9 @@ ${context.instruction ? `\n## 追加指示\n${context.instruction}` : ''}
 ]
 
 - categories は複数指定可能です。変更対象に応じて適切な分類を選んでください。
-- estimate は変更行数の目安を記述してください。
-- uncertainty は技術的な不確実性や依存関係による変動要素があれば記述してください。
+- summary はコードを含めず、このサブタスクで何を達成するかを簡潔に記述してください。
+- detail は具体的な変更コード（擬似コードでも可）を含め、作業のイメージが掴めるように記述してください。
+- prompt はこのサブタスクをClaude Codeに実装させるためのプロンプト案を記述してください。
 - dependencyToNext は、このサブタスクと次のサブタスクの間にコード変更以外の作業が必要な場合に指定してください（省略可）。
   サブタスク間にデプロイ、データ移行、手動確認、テスト実行、レビューなどの作業が発生する場合は積極的に指定してください。
   例: DBスキーマ変更の後にデプロイが必要な場合、バックエンド変更後にフロントエンドが依存する場合のデプロイ、既存データの変換が必要な場合など。
@@ -91,9 +92,9 @@ type DependencyToNext = {
 
 type DecomposeItem = {
   title: string;
-  description?: string;
-  estimate?: string;
-  uncertainty?: string;
+  summary?: string;
+  detail?: string;
+  prompt?: string;
   categories?: string[];
   dependencyToNext?: DependencyToNext;
 };
@@ -136,11 +137,9 @@ const parseWaypoints = (stdout: string): DecomposeItem[] => {
 
     return {
       title: rec.title,
-      description:
-        typeof rec.description === 'string' ? rec.description : undefined,
-      estimate: typeof rec.estimate === 'string' ? rec.estimate : undefined,
-      uncertainty:
-        typeof rec.uncertainty === 'string' ? rec.uncertainty : undefined,
+      summary: typeof rec.summary === 'string' ? rec.summary : undefined,
+      detail: typeof rec.detail === 'string' ? rec.detail : undefined,
+      prompt: typeof rec.prompt === 'string' ? rec.prompt : undefined,
       categories: Array.isArray(rec.categories)
         ? rec.categories.filter(
             (c: unknown): c is string => typeof c === 'string'

@@ -22,9 +22,9 @@ const inputClass =
 
 export type WaypointUpdateData = {
   title: string;
-  description: string | null;
-  estimate: string | null;
-  uncertainty: string | null;
+  summary: string | null;
+  detail: string | null;
+  prompt: string | null;
   categories: string[];
   status: WaypointStatus;
 };
@@ -39,18 +39,18 @@ export const WaypointEditModal = ({
   onClose: () => void;
 }): ReactNode => {
   const [title, setTitle] = useState(waypoint.title);
-  const [description, setDescription] = useState(waypoint.description ?? '');
-  const [estimate, setEstimate] = useState(waypoint.estimate ?? '');
-  const [uncertainty, setUncertainty] = useState(waypoint.uncertainty ?? '');
+  const [summary, setSummary] = useState(waypoint.summary ?? '');
+  const [detail, setDetail] = useState(waypoint.detail ?? '');
+  const [prompt, setPrompt] = useState(waypoint.prompt ?? '');
   const [categories, setCategories] = useState(waypoint.categories.join(', '));
   const [status, setStatus] = useState<WaypointStatus>(waypoint.status);
 
   const handleSave = (): void => {
     onSave(waypoint.id, {
       title: title.trim(),
-      description: description.trim() || null,
-      estimate: estimate.trim() || null,
-      uncertainty: uncertainty.trim() || null,
+      summary: summary.trim() || null,
+      detail: detail.trim() || null,
+      prompt: prompt.trim() || null,
       categories: categories
         .split(',')
         .map((c) => c.trim())
@@ -83,26 +83,45 @@ export const WaypointEditModal = ({
           </label>
 
           <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-zinc-600">説明</span>
+            <span className="text-xs font-medium text-zinc-600">
+              修正内容概要
+            </span>
             <textarea
               className={inputClass}
-              onChange={(e) => setDescription(e.target.value)}
+              onChange={(e) => setSummary(e.target.value)}
+              placeholder="何をしようとするかを簡潔に（コードは含めない）"
               rows={3}
-              value={description}
+              value={summary}
+            />
+          </label>
+
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-medium text-zinc-600">
+              修正内容詳細
+            </span>
+            <textarea
+              className={inputClass}
+              onChange={(e) => setDetail(e.target.value)}
+              placeholder="変更コードを含めた作業イメージ"
+              rows={5}
+              value={detail}
+            />
+          </label>
+
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-medium text-zinc-600">
+              プロンプト案
+            </span>
+            <textarea
+              className={inputClass}
+              onChange={(e) => setPrompt(e.target.value)}
+              placeholder="このWaypointを実装指示するためのプロンプト"
+              rows={5}
+              value={prompt}
             />
           </label>
 
           <div className="flex gap-4">
-            <label className="flex flex-1 flex-col gap-1.5">
-              <span className="text-xs font-medium text-zinc-600">見積り</span>
-              <input
-                className={inputClass}
-                onChange={(e) => setEstimate(e.target.value)}
-                placeholder="例: ~50行"
-                value={estimate}
-              />
-            </label>
-
             <label className="flex flex-1 flex-col gap-1.5">
               <span className="text-xs font-medium text-zinc-600">
                 ステータス
@@ -128,31 +147,19 @@ export const WaypointEditModal = ({
                 ))}
               </select>
             </label>
+
+            <label className="flex flex-1 flex-col gap-1.5">
+              <span className="text-xs font-medium text-zinc-600">
+                カテゴリ（カンマ区切り）
+              </span>
+              <input
+                className={inputClass}
+                onChange={(e) => setCategories(e.target.value)}
+                placeholder="例: Schema, Backend, Frontend"
+                value={categories}
+              />
+            </label>
           </div>
-
-          <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-zinc-600">
-              カテゴリ（カンマ区切り）
-            </span>
-            <input
-              className={inputClass}
-              onChange={(e) => setCategories(e.target.value)}
-              placeholder="例: Schema, Backend, Frontend"
-              value={categories}
-            />
-          </label>
-
-          <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-zinc-600">
-              不確定要素
-            </span>
-            <textarea
-              className={inputClass}
-              onChange={(e) => setUncertainty(e.target.value)}
-              rows={2}
-              value={uncertainty}
-            />
-          </label>
         </div>
 
         <DialogFooter>

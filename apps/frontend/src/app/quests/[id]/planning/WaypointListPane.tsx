@@ -244,15 +244,15 @@ const WaypointCard = ({
           </button>
         </div>
 
-        {/* Description */}
-        {waypoint.description && (
+        {/* Summary */}
+        {waypoint.summary && (
           <p className="text-xs leading-relaxed text-zinc-500">
-            {waypoint.description}
+            {waypoint.summary}
           </p>
         )}
 
         {/* Tags row */}
-        {(waypoint.categories.length > 0 || waypoint.estimate) && (
+        {waypoint.categories.length > 0 && (
           <div className="flex flex-wrap items-center gap-3">
             {waypoint.categories.map((cat) => {
               const color = categoryColor[cat] ?? defaultCategoryColor;
@@ -265,24 +265,6 @@ const WaypointCard = ({
                 </span>
               );
             })}
-            {waypoint.estimate && (
-              <span className="text-xs text-zinc-500">{waypoint.estimate}</span>
-            )}
-          </div>
-        )}
-
-        {/* Uncertainty */}
-        {waypoint.uncertainty && (
-          <div className="flex flex-col gap-1 rounded-md border border-zinc-200 px-3 py-2">
-            <div className="flex items-center gap-1">
-              <span className="text-[11px] text-zinc-500">⚠</span>
-              <span className="text-[11px] font-semibold text-zinc-500">
-                不確定要素
-              </span>
-            </div>
-            <p className="text-[11px] leading-snug text-zinc-500">
-              {waypoint.uncertainty}
-            </p>
           </div>
         )}
       </div>
