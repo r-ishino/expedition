@@ -20,11 +20,11 @@ type WaypointRow = RowDataPacket & {
   id: number;
   quest_id: number;
   title: string;
-  description: string | null;
+  summary: string | null;
   status: WaypointStatus;
   challenge_id: number | null;
-  estimate: string | null;
-  uncertainty: string | null;
+  detail: string | null;
+  prompt: string | null;
   sort_order: number;
   created_at: Date;
   updated_at: Date;
@@ -40,11 +40,11 @@ const toWaypoint = (
   id: row.id,
   questId: row.quest_id,
   title: row.title,
-  description: row.description,
+  summary: row.summary,
   status: row.status,
   challengeId: row.challenge_id,
-  estimate: row.estimate,
-  uncertainty: row.uncertainty,
+  detail: row.detail,
+  prompt: row.prompt,
   sortOrder: row.sort_order,
   categories: extra.categories ?? [],
   dependencies: extra.dependencies ?? [],
@@ -78,9 +78,9 @@ export const findWaypointsByQuestId = async (
 
 export type WaypointInsertItem = {
   title: string;
-  description?: string;
-  estimate?: string;
-  uncertainty?: string;
+  summary?: string;
+  detail?: string;
+  prompt?: string;
   categories?: string[];
 };
 
@@ -93,10 +93,10 @@ export const insertManyWaypoints = async (
   const values = items.map((item, index) => [
     questId,
     item.title,
-    item.description ?? null,
+    item.summary ?? null,
     'pending',
-    item.estimate ?? null,
-    item.uncertainty ?? null,
+    item.detail ?? null,
+    item.prompt ?? null,
     index,
   ]);
 
@@ -104,7 +104,7 @@ export const insertManyWaypoints = async (
   const flat = values.flat();
 
   const [result] = await pool.query<ResultSetHeader>(
-    `INSERT INTO waypoints (quest_id, title, description, status, estimate, uncertainty, sort_order) VALUES ${placeholders}`,
+    `INSERT INTO waypoints (quest_id, title, summary, status, detail, prompt, sort_order) VALUES ${placeholders}`,
     flat
   );
 
@@ -127,10 +127,10 @@ export const insertManyWaypoints = async (
 
 export type WaypointUpdateData = {
   title?: string;
-  description?: string;
+  summary?: string;
   status?: WaypointStatus;
-  estimate?: string | null;
-  uncertainty?: string | null;
+  detail?: string | null;
+  prompt?: string | null;
   sortOrder?: number;
   categories?: string[];
 };
@@ -146,21 +146,21 @@ export const updateWaypoint = async (
     sets.push('title = ?');
     params.push(data.title);
   }
-  if (data.description !== undefined) {
-    sets.push('description = ?');
-    params.push(data.description);
+  if (data.summary !== undefined) {
+    sets.push('summary = ?');
+    params.push(data.summary);
   }
   if (data.status !== undefined) {
     sets.push('status = ?');
     params.push(data.status);
   }
-  if (data.estimate !== undefined) {
-    sets.push('estimate = ?');
-    params.push(data.estimate);
+  if (data.detail !== undefined) {
+    sets.push('detail = ?');
+    params.push(data.detail);
   }
-  if (data.uncertainty !== undefined) {
-    sets.push('uncertainty = ?');
-    params.push(data.uncertainty);
+  if (data.prompt !== undefined) {
+    sets.push('prompt = ?');
+    params.push(data.prompt);
   }
   if (data.sortOrder !== undefined) {
     sets.push('sort_order = ?');

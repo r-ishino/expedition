@@ -40,7 +40,7 @@ const WaypointModal = ({
 }): ReactNode => {
   const [copied, setCopied] = useState(false);
 
-  const fullText = [waypoint.title, waypoint.description ?? '']
+  const fullText = [waypoint.title, waypoint.summary ?? '']
     .filter(Boolean)
     .join('\n\n');
 
@@ -69,9 +69,9 @@ const WaypointModal = ({
           <h4 className="mb-3 text-base font-semibold text-zinc-900 dark:text-zinc-100">
             {waypoint.title}
           </h4>
-          {waypoint.description && (
+          {waypoint.summary && (
             <p className="whitespace-pre-wrap text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-              {waypoint.description}
+              {waypoint.summary}
             </p>
           )}
         </div>
@@ -94,22 +94,22 @@ const WaypointCard = ({
   onDelete,
 }: {
   waypoint: Waypoint;
-  onUpdate: (id: number, data: { title: string; description: string }) => void;
+  onUpdate: (id: number, data: { title: string; summary: string }) => void;
   onDelete: (id: number) => void;
 }): ReactNode => {
   const [editing, setEditing] = useState(false);
   const [showDetail, setShowDetail] = useState(false);
   const [title, setTitle] = useState(waypoint.title);
-  const [description, setDescription] = useState(waypoint.description ?? '');
+  const [summary, setSummary] = useState(waypoint.summary ?? '');
 
   const save = (): void => {
-    onUpdate(waypoint.id, { title, description });
+    onUpdate(waypoint.id, { title, summary });
     setEditing(false);
   };
 
   const cancel = (): void => {
     setTitle(waypoint.title);
-    setDescription(waypoint.description ?? '');
+    setSummary(waypoint.summary ?? '');
     setEditing(false);
   };
 
@@ -123,9 +123,9 @@ const WaypointCard = ({
         />
         <textarea
           className="mb-3 w-full rounded border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 dark:border-zinc-600 dark:bg-zinc-950 dark:text-zinc-100"
-          onChange={(e) => setDescription(e.target.value)}
+          onChange={(e) => setSummary(e.target.value)}
           rows={2}
-          value={description}
+          value={summary}
         />
         <div className="flex gap-2">
           <Button onClick={save} size="sm">
@@ -147,9 +147,9 @@ const WaypointCard = ({
             <h4 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
               {waypoint.title}
             </h4>
-            {waypoint.description && (
+            {waypoint.summary && (
               <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400 line-clamp-2">
-                {waypoint.description}
+                {waypoint.summary}
               </p>
             )}
           </div>
@@ -216,7 +216,7 @@ export const QuestDetail = ({ questId }: { questId: string }): ReactNode => {
 
   const handleUpdateWaypoint = (
     waypointId: number,
-    data: { title: string; description: string }
+    data: { title: string; summary: string }
   ): void => {
     apiClient
       .put(`/api/quests/${questId}/waypoints/${waypointId}`, data)
