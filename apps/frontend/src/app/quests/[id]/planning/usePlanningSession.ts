@@ -198,6 +198,15 @@ export const usePlanningSession = (questId: string): PlanningSession => {
   const startDecompose = async (): Promise<void> => {
     setManualDecomposing(true);
     try {
+      // 右ペイン（作業スペース）を初期化
+      if (streaming) {
+        await rawCancel();
+      }
+      await apiClient.delete(`/api/quests/${questId}/planning-messages`);
+      setMessages([]);
+      setInstruction('');
+      restoredRef.current = true;
+
       if (quest && quest.waypoints.length > 0) {
         await apiClient.delete(`/api/quests/${questId}/waypoints`);
         await mutate({ ...quest, waypoints: [] }, false);
