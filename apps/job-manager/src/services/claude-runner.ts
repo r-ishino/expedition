@@ -12,7 +12,7 @@ import type {
 import { config } from '../config';
 import { createWorktree, removeWorktree } from './worktree';
 import { appendStreamEvent } from './stream-log';
-import { appendActivityLog } from './activity-log';
+import { appendActivityLog, appendTaggedLog } from './activity-log';
 
 // インメモリでジョブを管理（PoC用）
 // TODO: post-PoC で repos/jobs.repo.ts に置き換えてMySQL永続化する
@@ -234,6 +234,14 @@ const handleStreamJson = (
     const durationMs = getNumber(parsed, 'duration_ms') ?? null;
     const costUsd = getNumber(parsed, 'total_cost_usd') ?? null;
     const isError = getBoolean(parsed, 'is_error') === true;
+    const resultText = getString(parsed, 'result');
+
+    // エラー時は result テキスト（エラー詳細）をログに記録
+    if (isError && resultText) {
+      const truncated =
+        resultText.length > 500 ? resultText.slice(0, 500) + '...' : resultText;
+      appendTaggedLog(job.id, 'result_error', truncated);
+    }
 
     job.exitCode = isError ? 1 : 0;
     jobReceivedResult.set(job.id, true);
@@ -322,6 +330,11 @@ const startJob = async (job: JobResponse): Promise<void> => {
   const timeoutTimer = setTimeout(() => {
     timedOut = true;
     job.stderr += `\nJob timed out after ${timeoutMs}ms`;
+    appendTaggedLog(
+      id,
+      'timeout',
+      `Job timed out after ${timeoutMs}ms, sending SIGTERM`
+    );
     proc.kill('SIGTERM');
 
     // SIGTERM で終了しない場合に備えて SIGKILL
@@ -406,6 +419,14 @@ const startJob = async (job: JobResponse): Promise<void> => {
       } catch {
         // 無視
       }
+    }
+
+    // stderr が残っていればアクティビティログに記録
+    const stderr = job.stderr.trim();
+    if (stderr) {
+      const truncated =
+        stderr.length > 2000 ? stderr.slice(0, 2000) + '...' : stderr;
+      appendTaggedLog(id, 'stderr', truncated);
     }
 
     job.exitCode = code;
