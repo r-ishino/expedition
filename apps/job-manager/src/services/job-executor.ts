@@ -51,6 +51,62 @@ export const executeJob = async (
     questId: quest.id,
   });
 
+  // end ハンドラは DB 操作より先に登録する
+  // （高速に失敗した場合のレースコンディション防止）
+  const emitter = getJobEmitter(job.id);
+  let planningJobId: number | undefined;
+
+  if (emitter) {
+    emitter.on('stream', (event: JobStreamDone) => {
+      if (event.type !== 'done') return;
+      if (planningJobId === undefined) return;
+      updateQuestPlanningJobStatus(planningJobId, event.status, {
+        exitCode: event.exitCode,
+        durationMs: event.durationMs,
+        costUsd:
+          event.costUsd !== null && event.costUsd !== undefined
+            ? String(event.costUsd)
+            : null,
+      }).catch((err: unknown) => {
+        console.error(
+          `Failed to update planning job status for ${planningJobId}:`,
+          err
+        );
+      });
+    });
+
+    emitter.on('end', () => {
+      const completedJob = getJob(job.id);
+      if (!completedJob) return;
+
+      if (completedJob.status === 'completed') {
+        handler.onComplete(context, completedJob.stdout).catch((err) => {
+          console.error(`onComplete failed for job ${job.id}:`, err);
+        });
+      } else if (
+        jobType === 'decompose' &&
+        (completedJob.status === 'failed' ||
+          completedJob.status === 'cancelled')
+      ) {
+        // stdout に出力があれば waypoint の救出を試みる
+        // （予算超過・タイムアウトでも JSON 出力済みの場合がある）
+        // onComplete 内の catch で parse 失敗時は draft にフォールバックする
+        if (completedJob.stdout.trim()) {
+          handler.onComplete(context, completedJob.stdout).catch((err) => {
+            console.error(
+              `onComplete (salvage) failed for job ${job.id}:`,
+              err
+            );
+          });
+        } else {
+          updateQuestStatus(quest.id, 'draft').catch((err: unknown) => {
+            console.error(`Failed to reset quest status for ${quest.id}:`, err);
+          });
+        }
+      }
+    });
+  }
+
   // DB にジョブレコードを作成（runtimeJobId でストリーム復元可能にする）
   const planningJob = await insertQuestPlanningJob({
     questId: quest.id,
@@ -58,6 +114,7 @@ export const executeJob = async (
     jobType,
     prompt,
   });
+  planningJobId = planningJob.id;
 
   // アクティビティログの紐付け
   registerActivityLog(job.id, planningJob.id);
@@ -78,43 +135,21 @@ export const executeJob = async (
     sortOrder: msgCount + 1,
   });
 
-  const emitter = getJobEmitter(job.id);
-  if (emitter) {
-    // done イベントからコスト・時間を取得してDB更新
-    emitter.on('stream', (event: JobStreamDone) => {
-      if (event.type !== 'done') return;
-      updateQuestPlanningJobStatus(planningJob.id, event.status, {
-        exitCode: event.exitCode,
-        durationMs: event.durationMs,
-        costUsd:
-          event.costUsd !== null && event.costUsd !== undefined
-            ? String(event.costUsd)
-            : null,
-      }).catch((err: unknown) => {
-        console.error(
-          `Failed to update planning job status for ${planningJob.id}:`,
-          err
-        );
-      });
-    });
-
-    emitter.on('end', () => {
-      const completedJob = getJob(job.id);
-      if (!completedJob) return;
-
-      if (completedJob.status === 'completed') {
-        handler.onComplete(context, completedJob.stdout).catch((err) => {
-          console.error(`onComplete failed for job ${job.id}:`, err);
-        });
-      } else if (
-        jobType === 'decompose' &&
-        (completedJob.status === 'failed' ||
-          completedJob.status === 'cancelled')
-      ) {
-        updateQuestStatus(quest.id, 'draft').catch((err: unknown) => {
-          console.error(`Failed to reset quest status for ${quest.id}:`, err);
-        });
-      }
+  // DB 操作中にジョブが完了していた場合のフォールバック
+  const currentJob = getJob(job.id);
+  if (
+    currentJob &&
+    currentJob.status !== 'running' &&
+    currentJob.status !== 'queued'
+  ) {
+    // stream ハンドラが planningJobId 未設定で空振りした分を補完
+    updateQuestPlanningJobStatus(planningJob.id, currentJob.status, {
+      exitCode: currentJob.exitCode,
+    }).catch((err: unknown) => {
+      console.error(
+        `Failed to update planning job status (fallback) for ${planningJob.id}:`,
+        err
+      );
     });
   }
 

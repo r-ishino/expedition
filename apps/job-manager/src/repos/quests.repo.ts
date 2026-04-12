@@ -117,6 +117,14 @@ export const deleteQuest = async (id: number): Promise<boolean> => {
   return result.affectedRows > 0;
 };
 
+/** decomposing のまま放置された quest を draft に戻す（サーバー起動時リカバリ用） */
+export const resetStuckDecomposingQuests = async (): Promise<number> => {
+  const [result] = await pool.query<ResultSetHeader>(
+    "UPDATE quests SET status = 'draft' WHERE status = 'decomposing'"
+  );
+  return result.affectedRows;
+};
+
 export const updateQuestStatus = async (
   id: number,
   status: QuestStatus

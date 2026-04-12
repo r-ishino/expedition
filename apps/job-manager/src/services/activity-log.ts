@@ -84,6 +84,19 @@ export const appendActivityLog = (
   enqueueWrite(planningJobId, line);
 };
 
+/** 任意のタグ付きログ行をアクティビティログに書き出す */
+export const appendTaggedLog = (
+  runtimeJobId: string,
+  tag: string,
+  message: string
+): void => {
+  const planningJobId = aliasMap.get(runtimeJobId);
+  if (planningJobId === undefined) return;
+
+  const line = `${formatTimestamp()} [${tag}] ${message}`;
+  enqueueWrite(planningJobId, line);
+};
+
 /** マッピングを解除する */
 export const unregisterActivityLog = (runtimeJobId: string): void => {
   aliasMap.delete(runtimeJobId);

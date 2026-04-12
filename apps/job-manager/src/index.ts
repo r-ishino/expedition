@@ -9,6 +9,7 @@ import { app as jobsStreamApp } from './routes/jobs.stream';
 import { app as territoriesApp } from './routes/territories';
 import { app as questsApp } from './routes/quests/index';
 import { findAllTerritories } from './repos/territories.repo';
+import { resetStuckDecomposingQuests } from './repos/quests.repo';
 import { cleanupOrphanWorktrees } from './services/worktree';
 
 const app: Hono = new Hono();
@@ -24,6 +25,12 @@ app.route('/api/jobs', jobsApp);
 app.route('/api/quests', questsApp);
 
 const start = async (): Promise<void> => {
+  // decomposing のままスタックした quest をリセット
+  const resetCount = await resetStuckDecomposingQuests();
+  if (resetCount > 0) {
+    console.log(`Reset ${resetCount} stuck decomposing quest(s) to draft`);
+  }
+
   // 登録済み territory すべての孤児 worktree をクリーンアップ
   const allTerritories = await findAllTerritories();
   for (const territory of allTerritories) {
