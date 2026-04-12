@@ -25,7 +25,7 @@ app.post('/blocks/batch', async (c) => {
     })
   );
 
-  const result: Record<string, Block[]> = {};
+  const result: Record<string, readonly Block[]> = {};
   for (const [jobId, blocks] of entries) {
     result[jobId] = blocks;
   }
