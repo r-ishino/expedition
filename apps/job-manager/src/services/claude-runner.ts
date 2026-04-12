@@ -12,6 +12,7 @@ import type {
 import { config } from '../config';
 import { createWorktree, removeWorktree } from './worktree';
 import { appendStreamEvent } from './stream-log';
+import { appendActivityLog } from './activity-log';
 
 // インメモリでジョブを管理（PoC用）
 // TODO: post-PoC で repos/jobs.repo.ts に置き換えてMySQL永続化する
@@ -117,6 +118,7 @@ const emitAndPersist = (
     history.push(event);
   }
   appendStreamEvent(jobId, event);
+  appendActivityLog(jobId, event);
   emitter.emit('stream', event);
 };
 

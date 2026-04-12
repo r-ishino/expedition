@@ -14,6 +14,7 @@ import {
 import { findWaypointsByQuestId } from '~/repos/waypoints.repo';
 import { getHandler } from './job-handlers';
 import type { RepoInfo } from './job-handlers/types';
+import { registerActivityLog } from './activity-log';
 
 export const executeJob = async (
   jobType: string,
@@ -57,6 +58,9 @@ export const executeJob = async (
     jobType,
     prompt,
   });
+
+  // アクティビティログの紐付け
+  registerActivityLog(job.id, planningJob.id);
 
   // 会話メッセージを保存（user → assistant の順）
   const msgCount = await countQuestPlanningMessages(quest.id);
