@@ -40,7 +40,7 @@ const formatEvent = (event: JobStreamEvent): string => {
     case 'error':
       return `${ts} [error] ${event.message}`;
     default:
-      return '';
+      return `${ts} [unknown] ${JSON.stringify(event)}`;
   }
 };
 
