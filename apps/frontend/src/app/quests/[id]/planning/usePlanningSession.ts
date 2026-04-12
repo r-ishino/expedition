@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Quest, QuestPlanningMessage, Waypoint } from '@expedition/shared';
+import type {
+  Quest,
+  QuestPlanningJob,
+  QuestPlanningMessage,
+  Waypoint,
+} from '@expedition/shared';
 import { useQuests } from '~/hooks/api/useQuests';
 import { useStreamBlocks, type StreamBlock } from '~/hooks/useStreamBlocks';
 import { apiClient } from '~/lib/apiClient';
@@ -122,46 +127,58 @@ export const usePlanningSession = (questId: string): PlanningSession => {
       const msgs = await apiClient.fetch<QuestPlanningMessage[]>(
         `/api/quests/${questId}/planning-messages`
       );
-      if (msgs.length === 0) return;
 
-      // アシスタントメッセージの jobId を収集
-      const jobIds = msgs
-        .filter(
-          (m): m is QuestPlanningMessage & { runtimeJobId: string } =>
-            m.role === 'assistant' && typeof m.runtimeJobId === 'string'
-        )
-        .map((m) => m.runtimeJobId);
+      if (msgs.length > 0) {
+        // アシスタントメッセージの jobId を収集
+        const jobIds = msgs
+          .filter(
+            (m): m is QuestPlanningMessage & { runtimeJobId: string } =>
+              m.role === 'assistant' && typeof m.runtimeJobId === 'string'
+          )
+          .map((m) => m.runtimeJobId);
 
-      // 全ブロックを一括取得
-      const blockMap =
-        jobIds.length > 0
-          ? await apiClient.post<Record<string, StreamBlock[]>>(
-              '/api/jobs/blocks/batch',
-              { jobIds }
-            )
-          : {};
+        // 全ブロックを一括取得
+        const blockMap =
+          jobIds.length > 0
+            ? await apiClient.post<Record<string, StreamBlock[]>>(
+                '/api/jobs/blocks/batch',
+                { jobIds }
+              )
+            : {};
 
-      const restored: Message[] = [];
-      for (const msg of msgs) {
-        if (msg.role === 'user') {
-          restored.push({
-            role: 'user',
-            blocks: [],
-            text: msg.content ?? '',
-          });
-        } else if (msg.role === 'assistant' && msg.runtimeJobId) {
-          restored.push({
-            role: 'assistant',
-            blocks: blockMap[msg.runtimeJobId] ?? [],
-          });
+        const restored: Message[] = [];
+        for (const msg of msgs) {
+          if (msg.role === 'user') {
+            restored.push({
+              role: 'user',
+              blocks: [],
+              text: msg.content ?? '',
+            });
+          } else if (msg.role === 'assistant' && msg.runtimeJobId) {
+            restored.push({
+              role: 'assistant',
+              blocks: blockMap[msg.runtimeJobId] ?? [],
+            });
+          }
         }
+
+        setMessages(restored);
       }
 
-      setMessages(restored);
+      // 実行中のジョブがあればストリームに再接続
+      const jobs = await apiClient.fetch<QuestPlanningJob[]>(
+        `/api/quests/${questId}/planning-jobs`
+      );
+      const activeJob = jobs.find(
+        (j) => j.status === 'running' || j.status === 'queued'
+      );
+      if (activeJob) {
+        startStream(activeJob.runtimeJobId);
+      }
     };
 
     restore().catch(() => {});
-  }, [questId]);
+  }, [questId, startStream]);
 
   // --- アクション ---
   const startJob = async (jobType: string, text: string): Promise<void> => {
@@ -224,17 +241,20 @@ export const usePlanningSession = (questId: string): PlanningSession => {
   };
 
   // --- Esc キーでキャンセル ---
+  const cancelJobRef = useRef(cancelJob);
+  cancelJobRef.current = cancelJob;
+
   useEffect(() => {
     if (!streaming) return;
 
     const handleKeyDown = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') {
-        cancelJob().catch(() => {});
+        cancelJobRef.current().catch(() => {});
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return (): void => window.removeEventListener('keydown', handleKeyDown);
-  }, [streaming]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [streaming]);
 
   const sendInstruction = async (): Promise<void> => {
     const text = instruction.trim();
