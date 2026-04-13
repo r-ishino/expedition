@@ -7,6 +7,7 @@ import {
   deleteWaypoint,
   deleteWaypointsByQuestId,
 } from '~/repos/waypoints.repo';
+import { insertDependency } from '~/repos/waypoint-dependencies.repo';
 
 const app = new Hono();
 
@@ -82,6 +83,26 @@ app.delete('/:questId/waypoints/:waypointId', async (c) => {
     return c.json({ error: 'waypoint not found' }, 404);
   }
   return c.json({ ok: true });
+});
+
+// POST /api/quests/:questId/dependencies — 依存関係作成
+app.post('/:questId/dependencies', async (c) => {
+  const body = await c.req.json<{
+    fromWaypointId: number;
+    toWaypointId: number;
+    label?: string;
+    type?: string;
+  }>();
+
+  if (!body.fromWaypointId || !body.toWaypointId) {
+    return c.json(
+      { error: 'fromWaypointId and toWaypointId are required' },
+      400
+    );
+  }
+
+  const dep = await insertDependency(body);
+  return c.json(dep, 201);
 });
 
 export { app };
