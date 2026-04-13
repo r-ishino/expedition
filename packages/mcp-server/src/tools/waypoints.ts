@@ -44,6 +44,26 @@ const remove = async (waypointId: number): Promise<void> => {
   });
 };
 
+const removeAll = async (): Promise<void> => {
+  await fetchJson(buildUrl('/waypoints'), {
+    method: 'DELETE',
+  });
+};
+
+type CreateDependencyInput = {
+  fromWaypointId: number;
+  toWaypointId: number;
+  label?: string;
+  type?: string;
+};
+
+const createDependency = (data: CreateDependencyInput): Promise<unknown> =>
+  fetchJson(buildUrl('/dependencies'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+
 // --- Tool registration ---
 
 export const registerWaypointTools = (server: McpServer): void => {
@@ -134,6 +154,57 @@ export const registerWaypointTools = (server: McpServer): void => {
       return {
         content: [
           { type: 'text' as const, text: `Waypoint ${waypointId} deleted` },
+        ],
+      };
+    }
+  );
+
+  server.registerTool(
+    'delete_all_waypoints',
+    {
+      description: 'Delete all waypoints for the current quest',
+    },
+    async () => {
+      await removeAll();
+      return {
+        content: [
+          {
+            type: 'text' as const,
+            text: 'All waypoints deleted',
+          },
+        ],
+      };
+    }
+  );
+
+  server.registerTool(
+    'create_dependency',
+    {
+      description:
+        'Create a dependency between two waypoints (e.g. deployment, data migration between steps)',
+      inputSchema: {
+        fromWaypointId: z.number().describe('ID of the source waypoint'),
+        toWaypointId: z.number().describe('ID of the target waypoint'),
+        type: z
+          .enum(['data_migration', 'deployment', 'test', 'manual', 'review'])
+          .optional()
+          .describe('Dependency type'),
+        label: z
+          .string()
+          .optional()
+          .describe(
+            'Short description of the dependency (e.g. "Deploy backend")'
+          ),
+      },
+    },
+    async (params) => {
+      const result = await createDependency(params);
+      return {
+        content: [
+          {
+            type: 'text' as const,
+            text: JSON.stringify(result, null, 2),
+          },
         ],
       };
     }

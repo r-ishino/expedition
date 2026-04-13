@@ -15,5 +15,5 @@ export type JobContext = {
 
 export type JobHandler = {
   buildPrompt: (context: JobContext) => string;
-  onComplete: (context: JobContext, stdout: string) => Promise<void>;
+  onComplete: (context: JobContext) => Promise<void>;
 };

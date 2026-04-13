@@ -18,6 +18,7 @@ export const WorkspacePane = (): ReactNode => {
   const {
     messages,
     blocks,
+    decomposing,
     streaming,
     lastEventTime,
     instruction,
@@ -96,7 +97,20 @@ export const WorkspacePane = (): ReactNode => {
       </div>
 
       {/* Sub header */}
-      <div className="flex h-10 shrink-0 items-center justify-end border-b border-zinc-200 px-5">
+      <div className="flex h-10 shrink-0 items-center justify-between border-b border-zinc-200 px-5">
+        <div className="flex items-center gap-1.5">
+          {streaming || decomposing ? (
+            <>
+              <span className="h-2 w-2 animate-pulse rounded-full bg-green-500" />
+              <span className="text-xs text-green-600">作業中</span>
+            </>
+          ) : (
+            <>
+              <span className="h-2 w-2 rounded-full bg-zinc-300" />
+              <span className="text-xs text-zinc-400">待機中</span>
+            </>
+          )}
+        </div>
         <Button
           onClick={() => setConfirmOpen(true)}
           size="xs"

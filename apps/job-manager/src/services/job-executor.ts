@@ -11,7 +11,10 @@ import {
   findQuestPlanningMessagesByQuestId,
   insertQuestPlanningMessage,
 } from '~/repos/quest-planning-messages.repo';
-import { findWaypointsByQuestId } from '~/repos/waypoints.repo';
+import {
+  findWaypointsByQuestId,
+  deleteWaypointsByQuestId,
+} from '~/repos/waypoints.repo';
 import { getHandler } from './job-handlers';
 import type { RepoInfo } from './job-handlers/types';
 import { registerActivityLog } from './activity-log';
@@ -38,6 +41,8 @@ export const executeJob = async (
   const context = { quest, instruction, repos, waypoints, planningMessages };
 
   if (jobType === 'decompose') {
+    // 既存 Waypoint を事前削除（Claude が MCP ツールで新規作成するため）
+    await deleteWaypointsByQuestId(quest.id);
     await updateQuestStatus(quest.id, 'decomposing');
   }
 
@@ -82,7 +87,7 @@ export const executeJob = async (
       if (!completedJob) return;
 
       if (completedJob.status === 'completed') {
-        handler.onComplete(context, completedJob.stdout).catch((err) => {
+        handler.onComplete(context).catch((err) => {
           console.error(`onComplete failed for job ${job.id}:`, err);
         });
       } else if (
@@ -90,21 +95,11 @@ export const executeJob = async (
         (completedJob.status === 'failed' ||
           completedJob.status === 'cancelled')
       ) {
-        // stdout に出力があれば waypoint の救出を試みる
-        // （予算超過・タイムアウトでも JSON 出力済みの場合がある）
-        // onComplete 内の catch で parse 失敗時は draft にフォールバックする
-        if (completedJob.stdout.trim()) {
-          handler.onComplete(context, completedJob.stdout).catch((err) => {
-            console.error(
-              `onComplete (salvage) failed for job ${job.id}:`,
-              err
-            );
-          });
-        } else {
-          updateQuestStatus(quest.id, 'draft').catch((err: unknown) => {
-            console.error(`Failed to reset quest status for ${quest.id}:`, err);
-          });
-        }
+        // MCP ツール方式では途中作成分が DB に残るため、
+        // ステータスだけ draft に戻す
+        updateQuestStatus(quest.id, 'draft').catch((err: unknown) => {
+          console.error(`Failed to reset quest status for ${quest.id}:`, err);
+        });
       }
     });
   }
